@@ -1,0 +1,20 @@
+[project]
+name = "useful_from_transformers"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "ipykernel>=7.3.0",
+    "transformers==4.57.6",
+    "torch==2.2.2",
+    "numpy>=1.26.4,<2",
+    "pandas>=3.0.6,<3.1",
+]
+
+[dependency-groups]
+dev = [
+    "jupyterlab>=4.6.4",
+]
+
+[tool.uv]
+environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]
