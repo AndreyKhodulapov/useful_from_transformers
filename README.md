@@ -1,7 +1,7 @@
 # useful_from_transformers
 Useful parts and pipelines for the Transformers topic comprehension 
 
-Install requirements for Intel mac: 
+Install requirements: 
 ```bash
 uv sync --python 3.12
 ```
