@@ -1,18 +1,19 @@
 # useful_from_transformers
 Useful parts and pipelines for the Transformers topic comprehension 
 
-Install requirements: 
+Install the locked dependencies with `uv` and Python 3.12. The same lockfile supports Intel and Apple Silicon Macs and glibc-based Linux on x86-64 and ARM64.
+
 ```bash
-uv sync --python 3.12
+uv sync --locked --python 3.12
 ```
 
-Create new Jupiter kernel (if it's necessary):
+To register the project environment as a Jupyter kernel, run:
 ```bash
 .venv/bin/python -m ipykernel install --user --name transformer-kernel --display-name "Python 3.12 (transformer)"
 
-kernelspec list     # check if created
+uv run --locked --python 3.12 jupyter kernelspec list
 ```
-Cmd+Shift+P → Developer: Reload Window - to update kernel list in VSCode
+In VS Code, open the Command Palette and run **Developer: Reload Window** to refresh the kernel list.
 
 Open .ipynb file -> Select Kernel -> Python Environments -> choose necessary kernel -> go on working in the opened file. 
 
