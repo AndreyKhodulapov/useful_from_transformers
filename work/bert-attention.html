@@ -1,0 +1,185 @@
+<style>
+  #bert-attention .attention-explainer {
+    display: grid;
+    gap: var(--font-size-base);
+    margin-top: var(--font-size-base);
+    overflow-wrap: anywhere;
+  }
+
+  #bert-attention .attention-explainer section {
+    display: grid;
+    gap: calc(var(--font-size-base) * 0.5);
+  }
+
+  #bert-attention .attention-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+    gap: calc(var(--font-size-base) * 0.5);
+    margin: 0;
+  }
+
+  #bert-attention .attention-row dd {
+    margin: 0;
+  }
+</style>
+<section id="bert-attention" data-viz-composition>
+  <div class="viz-controls">
+    <div>
+      <label for="bert-attention-map">Карта внимания BERT</label>
+      <select id="bert-attention-map" class="form-select" disabled>
+        <optgroup label="The amazing movie won many awards">
+          <option value="awards-0-0">Слой 0 · голова 0</option>
+          <option value="awards-0-1">Слой 0 · голова 1</option>
+          <option value="awards-0-3">Слой 0 · голова 3</option>
+          <option value="awards-5-0">Слой 5 · голова 0</option>
+          <option value="awards-11-0">Слой 11 · голова 0</option>
+        </optgroup>
+        <optgroup label="This movie was absolutely terrible and I hated it">
+          <option value="terrible-5-0">Слой 5 · голова 0 (terrible)</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+  <div data-viz-container></div>
+  <div class="attention-explainer">
+    <section aria-labelledby="bert-attention-reading">
+      <h3 id="bert-attention-reading">Как читать одну клетку</h3>
+      <p>
+        <strong>Строка (Query)</strong> — токен, для которого голова собирает информацию.
+        <strong>Столбец (Key)</strong> — токен, чей вектор <code>Value</code> она берёт в эту смесь.
+        Число в клетке — коэффициент, на который голова умножает этот вектор.
+        Клетки <code>movie → won</code> и <code>won → movie</code> показывают два разных направления.
+      </p>
+      <p>
+        Softmax распределяет вес между ключами отдельно для каждого запроса, поэтому
+        <strong>сумма весов в каждой строке равна 1 (100%)</strong>.
+        Ниже — все веса строки <code>movie</code> для выбранного слоя и головы.
+        Сумма рассчитана до округления отдельных чисел.
+      </p>
+      <dl class="attention-row tabular-nums" data-attention-row aria-label="Веса строки movie по ключам"></dl>
+      <p data-attention-row-summary aria-live="polite"></p>
+      <p>
+        Цвет кодирует вес. Здесь шкала общая для всех карт (0–100%).
+        В ноутбуке у каждой карты своя шкала, поэтому при сравнении смотри на числа у цветовой полосы.
+        Яркая диагональ показывает внимание токенов к самим себе, а яркий столбец — внимание многих токенов к одному ключу.
+        Например, для фразы про награды в голове 0 ключ <code>[SEP]</code> получает наибольший вес
+        у 1 из 6 слов на слое 0, у 5 из 6 на слое 5 и у всех 6 на слое 11.
+      </p>
+    </section>
+    <section aria-labelledby="bert-attention-practice">
+      <h3 id="bert-attention-practice">Что с этим можно делать на практике</h3>
+      <p>
+        По рисунку можно сформулировать гипотезу. Например, полоса рядом с диагональю подсказывает,
+        что голова часто смотрит на соседний токен. Чтобы проверить, устойчива ли закономерность,
+        сравни ту же голову на нескольких фразах. Векторы на поздних слоях уже содержат контекст,
+        собранный предыдущими слоями, поэтому смысл выбранного вектора зависит от всего входа.
+        <a href="https://aclanthology.org/W19-4828/">Исследование голов BERT</a>
+      </p>
+      <p>
+        Чтобы проверить, влияет ли яркая клетка на конкретный ответ, можно убрать соответствующий вклад
+        <code>вес × Value</code> и снова измерить результат.
+        В отдельном прогоне с <code>The amazing movie won many [MASK].</code>
+        у <code>[SEP]</code> было <strong>65,4%</strong> веса в строке <code>[MASK]</code> на слое 5 в голове 0.
+        После удаления этого вклада только в указанной строке и голове, с сохранением остальных весов, вероятность ответа
+        <code>awards</code> изменилась с <strong>92,91% до 92,92%</strong>.
+        Это результат для одной фразы и одного вмешательства.
+        <a href="https://aclanthology.org/2023.eacl-main.245/">Метод Value Zeroing</a>
+      </p>
+      <p>
+        Для задачи сходства текстов проверяй тот результат, который используешь.
+        Например, сравни cosine similarity у пары <code>I liked the movie</code> и
+        <code>I didn’t like the movie</code> со сходством у пар парафразов.
+        Так можно оценить, различают ли эмбеддинги отрицание, а затем взять конкретные ошибки
+        и исследовать их по картам внимания.
+      </p>
+    </section>
+  </div>
+  <script type="application/json" data-viz-chart data-map="awards-0-0">
+    {"id":"bert-attention-weights","title":"Слой 0 · голова 0","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"yOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.080035001039505],["[CLS]","the",0.18172098696231842],["[CLS]","amazing",0.03967573493719101],["[CLS]","movie",0.04295831173658371],["[CLS]","won",0.08516532182693481],["[CLS]","many",0.1241685226559639],["[CLS]","awards",0.05669108405709267],["[CLS]","[SEP]",0.3895849883556366],["the","[CLS]",0.13197189569473267],["the","the",0.1412200629711151],["the","amazing",0.08922730386257172],["the","movie",0.07925859838724136],["the","won",0.23211725056171417],["the","many",0.11612404882907867],["the","awards",0.08030173182487488],["the","[SEP]",0.1297791302204132],["amazing","[CLS]",0.13410229980945587],["amazing","the",0.08893731236457825],["amazing","amazing",0.11979891359806061],["amazing","movie",0.13857944309711456],["amazing","won",0.14424118399620056],["amazing","many",0.060669805854558945],["amazing","awards",0.07600626349449158],["amazing","[SEP]",0.23766477406024933],["movie","[CLS]",0.05039331689476967],["movie","the",0.0877760574221611],["movie","amazing",0.1302310973405838],["movie","movie",0.11531877517700195],["movie","won",0.30057668685913086],["movie","many",0.05133301764726639],["movie","awards",0.15267817676067352],["movie","[SEP]",0.11169285327196121],["won","[CLS]",0.20278522372245789],["won","the",0.07583482563495636],["won","amazing",0.13496021926403046],["won","movie",0.11734640598297119],["won","won",0.176224023103714],["won","many",0.052945826202631],["won","awards",0.11606588214635849],["won","[SEP]",0.12383759021759033],["many","[CLS]",0.18053185939788818],["many","the",0.057472482323646545],["many","amazing",0.16245463490486145],["many","movie",0.06383054703474045],["many","won",0.21642662584781647],["many","many",0.10115315765142441],["many","awards",0.08778077363967896],["many","[SEP]",0.13034985959529877],["awards","[CLS]",0.15085963904857635],["awards","the",0.059179238975048065],["awards","amazing",0.15049594640731812],["awards","movie",0.19316206872463226],["awards","won",0.19843287765979767],["awards","many",0.07721886038780212],["awards","awards",0.075712651014328],["awards","[SEP]",0.09493868052959442],["[SEP]","[CLS]",0.1329999566078186],["[SEP]","the",0.1519194394350052],["[SEP]","amazing",0.06133803725242615],["[SEP]","movie",0.07966078817844391],["[SEP]","won",0.15827183425426483],["[SEP]","many",0.12991338968276978],["[SEP]","awards",0.07547450810670853],["[SEP]","[SEP]",0.21042205393314362]]}
+  </script>
+  <script type="application/json" data-viz-chart data-map="awards-0-1">
+    {"id":"bert-attention-weights","title":"Слой 0 · голова 1","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"yOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.9204946160316467],["[CLS]","the",0.022838523611426353],["[CLS]","amazing",0.003995413891971111],["[CLS]","movie",0.007703608833253384],["[CLS]","won",0.0032466037664562464],["[CLS]","many",0.011425146833062172],["[CLS]","awards",0.0220531914383173],["[CLS]","[SEP]",0.008242922835052013],["the","[CLS]",0.06284592300653458],["the","the",0.0830613523721695],["the","amazing",0.19393286108970642],["the","movie",0.11934816092252731],["the","won",0.12587293982505798],["the","many",0.19801682233810425],["the","awards",0.14841464161872864],["the","[SEP]",0.06850730627775192],["amazing","[CLS]",0.017793715000152588],["amazing","the",0.034802988171577454],["amazing","amazing",0.17614375054836273],["amazing","movie",0.12226381152868271],["amazing","won",0.1500045359134674],["amazing","many",0.1471644788980484],["amazing","awards",0.24833916127681732],["amazing","[SEP]",0.10348748415708542],["movie","[CLS]",0.03508305177092552],["movie","the",0.022232146933674812],["movie","amazing",0.2853832542896271],["movie","movie",0.18444563448429108],["movie","won",0.10031846910715103],["movie","many",0.09560048580169678],["movie","awards",0.12322786450386047],["movie","[SEP]",0.15370908379554749],["won","[CLS]",0.0017713714623823762],["won","the",0.002946390537545085],["won","amazing",0.03891012817621231],["won","movie",0.1872408092021942],["won","won",0.05709470808506012],["won","many",0.013255413621664047],["won","awards",0.6817887425422668],["won","[SEP]",0.01699245162308216],["many","[CLS]",0.007659105584025383],["many","the",0.02671620063483715],["many","amazing",0.3204711377620697],["many","movie",0.20868897438049316],["many","won",0.17500576376914978],["many","many",0.09075489640235901],["many","awards",0.0977281704545021],["many","[SEP]",0.07297578454017639],["awards","[CLS]",0.0014368053525686264],["awards","the",0.0009787916205823421],["awards","amazing",0.07115762680768967],["awards","movie",0.8589942455291748],["awards","won",0.006530123762786388],["awards","many",0.004401922691613436],["awards","awards",0.03433184698224068],["awards","[SEP]",0.022168545052409172],["[SEP]","[CLS]",0.1035328060388565],["[SEP]","the",0.27110347151756287],["[SEP]","amazing",0.07099617272615433],["[SEP]","movie",0.08866989612579346],["[SEP]","won",0.055072784423828125],["[SEP]","many",0.1593884974718094],["[SEP]","awards",0.1467522829771042],["[SEP]","[SEP]",0.10448408871889114]]}
+  </script>
+  <script type="application/json" data-viz-chart data-map="awards-0-3">
+    {"id":"bert-attention-weights","title":"Слой 0 · голова 3","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"yOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.7628116607666016],["[CLS]","the",0.05371374636888504],["[CLS]","amazing",0.03908674046397209],["[CLS]","movie",0.023119978606700897],["[CLS]","won",0.02605312503874302],["[CLS]","many",0.01893550530076027],["[CLS]","awards",0.03460477292537689],["[CLS]","[SEP]",0.041674550622701645],["the","[CLS]",0.279325932264328],["the","the",0.30136656761169434],["the","amazing",0.24536627531051636],["the","movie",0.052093327045440674],["the","won",0.062121301889419556],["the","many",0.03342156484723091],["the","awards",0.01436422299593687],["the","[SEP]",0.011940861120820045],["amazing","[CLS]",0.27542656660079956],["amazing","the",0.5500161051750183],["amazing","amazing",0.1474815309047699],["amazing","movie",0.009697270579636097],["amazing","won",0.008432835340499878],["amazing","many",0.001605850295163691],["amazing","awards",0.00530654052272439],["amazing","[SEP]",0.002033249707892537],["movie","[CLS]",0.013965457677841187],["movie","the",0.1491060107946396],["movie","amazing",0.7973930239677429],["movie","movie",0.020686054602265358],["movie","won",0.005578056909143925],["movie","many",0.004079032223671675],["movie","awards",0.003422402311116457],["movie","[SEP]",0.005769939161837101],["won","[CLS]",0.014374793507158756],["won","the",0.07009150087833405],["won","amazing",0.6630354523658752],["won","movie",0.20002059638500214],["won","won",0.03384747356176376],["won","many",0.007831406779587269],["won","awards",0.005641627125442028],["won","[SEP]",0.005157125182449818],["many","[CLS]",0.005001936573535204],["many","the",0.03394819051027298],["many","amazing",0.17157116532325745],["many","movie",0.22500774264335632],["many","won",0.5334569811820984],["many","many",0.01924390345811844],["many","awards",0.007495892699807882],["many","[SEP]",0.004274141509085894],["awards","[CLS]",0.004357056226581335],["awards","the",0.010401139035820961],["awards","amazing",0.03260540962219238],["awards","movie",0.011413180269300938],["awards","won",0.44018056988716125],["awards","many",0.47189682722091675],["awards","awards",0.01994556561112404],["awards","[SEP]",0.009200185537338257],["[SEP]","[CLS]",0.12641754746437073],["[SEP]","the",0.020149562507867813],["[SEP]","amazing",0.020805323496460915],["[SEP]","movie",0.024723386391997337],["[SEP]","won",0.07327371835708618],["[SEP]","many",0.08281372487545013],["[SEP]","awards",0.5888405442237854],["[SEP]","[SEP]",0.06297624856233597]]}
+  </script>
+  <script type="application/json" data-viz-chart data-map="awards-5-0">
+    {"id":"bert-attention-weights","title":"Слой 5 · голова 0","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"yOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.043294694274663925],["[CLS]","the",0.0892982929944992],["[CLS]","amazing",0.06702827662229538],["[CLS]","movie",0.10449972748756409],["[CLS]","won",0.02435632050037384],["[CLS]","many",0.0017773520667105913],["[CLS]","awards",0.01954931765794754],["[CLS]","[SEP]",0.6501960158348083],["the","[CLS]",0.05011748895049095],["the","the",0.03475401923060417],["the","amazing",0.2775915563106537],["the","movie",0.40147146582603455],["the","won",0.08077254146337509],["the","many",0.013238674961030483],["the","awards",0.010527011938393116],["the","[SEP]",0.13152721524238586],["amazing","[CLS]",0.05312009155750275],["amazing","the",0.010074193589389324],["amazing","amazing",0.011356806382536888],["amazing","movie",0.024452945217490196],["amazing","won",0.03498326987028122],["amazing","many",0.003973721992224455],["amazing","awards",0.0076318662613630295],["amazing","[SEP]",0.8544070720672607],["movie","[CLS]",0.027523497119545937],["movie","the",0.03892059624195099],["movie","amazing",0.039756517857313156],["movie","movie",0.06590007990598679],["movie","won",0.06542613357305527],["movie","many",0.03259698674082756],["movie","awards",0.028308875858783722],["movie","[SEP]",0.7015672922134399],["won","[CLS]",0.03910603001713753],["won","the",0.009677974507212639],["won","amazing",0.03276634216308594],["won","movie",0.03085622936487198],["won","won",0.10138963162899017],["won","many",0.19467955827713013],["won","awards",0.2511723041534424],["won","[SEP]",0.3403519093990326],["many","[CLS]",0.05726659670472145],["many","the",0.0027878570836037397],["many","amazing",0.002059477148577571],["many","movie",0.0027993477415293455],["many","won",0.05160577967762947],["many","many",0.04714803770184517],["many","awards",0.24526876211166382],["many","[SEP]",0.5910641551017761],["awards","[CLS]",0.06657985597848892],["awards","the",0.018180951476097107],["awards","amazing",0.020562676712870598],["awards","movie",0.028665535151958466],["awards","won",0.05445856600999832],["awards","many",0.012307451106607914],["awards","awards",0.0361749641597271],["awards","[SEP]",0.7630699276924133],["[SEP]","[CLS]",0.01929456740617752],["[SEP]","the",0.004607074428349733],["[SEP]","amazing",0.005309144500643015],["[SEP]","movie",0.01091108750551939],["[SEP]","won",0.004786060657352209],["[SEP]","many",0.0014017471112310886],["[SEP]","awards",0.006157752126455307],["[SEP]","[SEP]",0.9475325345993042]]}
+  </script>
+  <script type="application/json" data-viz-chart data-map="awards-11-0">
+    {"id":"bert-attention-weights","title":"Слой 11 · голова 0","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"yOrder":["[CLS]","the","amazing","movie","won","many","awards","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.6832815408706665],["[CLS]","the",0.021647771820425987],["[CLS]","amazing",0.019660059362649918],["[CLS]","movie",0.03485163301229477],["[CLS]","won",0.025169510394334793],["[CLS]","many",0.01978369802236557],["[CLS]","awards",0.039352040737867355],["[CLS]","[SEP]",0.15625381469726562],["the","[CLS]",0.04323211684823036],["the","the",0.023263050243258476],["the","amazing",0.04011237621307373],["the","movie",0.054879456758499146],["the","won",0.007675494998693466],["the","many",0.004530818667262793],["the","awards",0.007407267577946186],["the","[SEP]",0.8188994526863098],["amazing","[CLS]",0.013446152210235596],["amazing","the",0.00828903540968895],["amazing","amazing",0.017647575587034225],["amazing","movie",0.022190576419234276],["amazing","won",0.003156117396429181],["amazing","many",0.0015994067071005702],["amazing","awards",0.003550837282091379],["amazing","[SEP]",0.9301202893257141],["movie","[CLS]",0.02663746476173401],["movie","the",0.02031869627535343],["movie","amazing",0.029350141063332558],["movie","movie",0.04441726580262184],["movie","won",0.01092058327049017],["movie","many",0.0035350832622498274],["movie","awards",0.010587196797132492],["movie","[SEP]",0.8542335629463196],["won","[CLS]",0.14833737909793854],["won","the",0.0492267943918705],["won","amazing",0.02151755429804325],["won","movie",0.06399491429328918],["won","won",0.047451045364141464],["won","many",0.02364802360534668],["won","awards",0.05629197135567665],["won","[SEP]",0.5895323753356934],["many","[CLS]",0.20890773832798004],["many","the",0.033265843987464905],["many","amazing",0.020197788253426552],["many","movie",0.03756805881857872],["many","won",0.03750165179371834],["many","many",0.02176659367978573],["many","awards",0.07617104053497314],["many","[SEP]",0.5646212697029114],["awards","[CLS]",0.1558859944343567],["awards","the",0.05297761783003807],["awards","amazing",0.023519126698374748],["awards","movie",0.04551082104444504],["awards","won",0.07915499806404114],["awards","many",0.02363370545208454],["awards","awards",0.13319487869739532],["awards","[SEP]",0.48612284660339355],["[SEP]","[CLS]",0.007006255444139242],["[SEP]","the",0.007722228765487671],["[SEP]","amazing",0.00847687479108572],["[SEP]","movie",0.010719872079789639],["[SEP]","won",0.006343220826238394],["[SEP]","many",0.003982563968747854],["[SEP]","awards",0.005836998578161001],["[SEP]","[SEP]",0.9499119520187378]]}
+  </script>
+  <script type="application/json" data-viz-chart data-map="terrible-5-0">
+    {"id":"bert-attention-weights","title":"Слой 5 · голова 0","showHeader":false,"summary":"Вес внимания в процентах. Строки — query, столбцы — key.","height":430,"spec":{"type":"heatmap","x":"Key","y":"Query","value":"Вес","xLabel":"Key · откуда берётся информация","yLabel":"Query · чей вектор обновляется","xOrder":["[CLS]","this","movie","was","absolutely","terrible","and","i","hated","it","[SEP]"],"yOrder":["[CLS]","this","movie","was","absolutely","terrible","and","i","hated","it","[SEP]"],"colorDomain":[0,1],"valueFormat":{"style":"percent","maximumFractionDigits":1}},"columns":["Query","Key","Вес"],"rows":[["[CLS]","[CLS]",0.051183246076107025],["[CLS]","this",0.05026480555534363],["[CLS]","movie",0.058129508048295975],["[CLS]","was",0.028720874339342117],["[CLS]","absolutely",0.006552690640091896],["[CLS]","terrible",0.0047291857190430164],["[CLS]","and",0.006441792938858271],["[CLS]","i",0.004584501497447491],["[CLS]","hated",0.027112891897559166],["[CLS]","it",0.006275461986660957],["[CLS]","[SEP]",0.756005048751831],["this","[CLS]",0.07615786790847778],["this","this",0.06986206769943237],["this","movie",0.1379292756319046],["this","was",0.1735556721687317],["this","absolutely",0.051686953753232956],["this","terrible",0.019872087985277176],["this","and",0.029894771054387093],["this","i",0.003687372663989663],["this","hated",0.0013045446248725057],["this","it",0.0022234171628952026],["this","[SEP]",0.4338259696960449],["movie","[CLS]",0.01972927711904049],["movie","this",0.0257648304104805],["movie","movie",0.03407688066363335],["movie","was",0.010821850970387459],["movie","absolutely",0.04422266036272049],["movie","terrible",0.033729132264852524],["movie","and",0.018498633056879044],["movie","i",0.0028485457878559828],["movie","hated",0.0032387624960392714],["movie","it",0.00703128008171916],["movie","[SEP]",0.8000380992889404],["was","[CLS]",0.024174774065613747],["was","this",0.013005121611058712],["was","movie",0.03918733447790146],["was","was",0.014090401120483875],["was","absolutely",0.07964913547039032],["was","terrible",0.16114315390586853],["was","and",0.12719641625881195],["was","i",0.0164515171200037],["was","hated",0.003991305362433195],["was","it",0.0236755833029747],["was","[SEP]",0.49743521213531494],["absolutely","[CLS]",0.0229495819658041],["absolutely","this",0.0016384469345211983],["absolutely","movie",0.0011273447889834642],["absolutely","was",0.008607146330177784],["absolutely","absolutely",0.05952907353639603],["absolutely","terrible",0.07405690848827362],["absolutely","and",0.09701491892337799],["absolutely","i",0.016021287068724632],["absolutely","hated",0.01402663066983223],["absolutely","it",0.0022074738517403603],["absolutely","[SEP]",0.7028211951255798],["terrible","[CLS]",0.018687807023525238],["terrible","this",0.003973191604018211],["terrible","movie",0.00895085372030735],["terrible","was",0.00867647398263216],["terrible","absolutely",0.015171973034739494],["terrible","terrible",0.02422870695590973],["terrible","and",0.05530634894967079],["terrible","i",0.008087282069027424],["terrible","hated",0.006652733776718378],["terrible","it",0.02475632354617119],["terrible","[SEP]",0.8255083560943604],["and","[CLS]",0.03181273117661476],["and","this",0.003107002703472972],["and","movie",0.00314391334541142],["and","was",0.001731162890791893],["and","absolutely",0.0053900061175227165],["and","terrible",0.011512565426528454],["and","and",0.08194953948259354],["and","i",0.08653916418552399],["and","hated",0.3994932174682617],["and","it",0.13927176594734192],["and","[SEP]",0.2360488772392273],["i","[CLS]",0.029583878815174103],["i","this",0.0018922872841358185],["i","movie",0.001542894053272903],["i","was",0.00015625162632204592],["i","absolutely",0.0012073839316144586],["i","terrible",0.0023371598217636347],["i","and",0.05445395037531853],["i","i",0.019768796861171722],["i","hated",0.15473179519176483],["i","it",0.22729265689849854],["i","[SEP]",0.5070329904556274],["hated","[CLS]",0.04622194543480873],["hated","this",0.0013637366937473416],["hated","movie",0.0014017546782270074],["hated","was",0.0004629777977243066],["hated","absolutely",0.00036553601967170835],["hated","terrible",0.000736760615836829],["hated","and",0.007210314739495516],["hated","i",0.003392203012481332],["hated","hated",0.024514205753803253],["hated","it",0.3255953788757324],["hated","[SEP]",0.5887352228164673],["it","[CLS]",0.07944628596305847],["it","this",0.019732343032956123],["it","movie",0.013980942778289318],["it","was",0.003519770922139287],["it","absolutely",0.0004580634122248739],["it","terrible",0.006049151532351971],["it","and",0.005669767968356609],["it","i",0.0021672132425010204],["it","hated",0.08995680510997772],["it","it",0.02981322631239891],["it","[SEP]",0.7492064237594604],["[SEP]","[CLS]",0.020870288833975792],["[SEP]","this",0.005870515946298838],["[SEP]","movie",0.007201008033007383],["[SEP]","was",0.0029889163561165333],["[SEP]","absolutely",0.0019520912319421768],["[SEP]","terrible",0.0028057298623025417],["[SEP]","and",0.004721937235444784],["[SEP]","i",0.00198282185010612],["[SEP]","hated",0.009420626796782017],["[SEP]","it",0.013192429207265377],["[SEP]","[SEP]",0.9289937019348145]]}
+  </script>
+</section>
+<script type="module">
+  import { mountChart } from "https://persistent.oaistatic.com/plugins/visualize/charts/1.2.3/element.js";
+
+  const root = document.getElementById("bert-attention");
+  const select = root.querySelector("select");
+  const rowWeights = root.querySelector("[data-attention-row]");
+  const rowSummary = root.querySelector("[data-attention-row-summary]");
+  const percent = new Intl.NumberFormat("ru", { style: "percent", maximumFractionDigits: 2 });
+  const configs = new Map(
+    Array.from(root.querySelectorAll("[data-viz-chart]"), (payload) => [
+      payload.dataset.map,
+      JSON.parse(payload.textContent)
+    ])
+  );
+
+  function restore(state) {
+    const map = state?.modelContent?.bertAttentionMap;
+    if (configs.has(map)) select.value = map;
+  }
+
+  function renderMovieRow(config) {
+    const row = config.rows.filter(([query]) => query === "movie");
+    const total = row.reduce((sum, [, , weight]) => sum + weight, 0);
+    const [, strongestKey, strongestWeight] = row.reduce(
+      (strongest, cell) => cell[2] > strongest[2] ? cell : strongest
+    );
+
+    const weights = row.map(([, key, weight]) => {
+      const entry = document.createElement("div");
+      const label = document.createElement("dt");
+      const value = document.createElement("dd");
+      label.textContent = key;
+      value.textContent = percent.format(weight);
+      entry.append(label, value);
+      return entry;
+    });
+    rowWeights.replaceChildren(...weights);
+    rowSummary.textContent =
+      `Вес клетки movie → ${strongestKey} максимальный в этой строке (${percent.format(strongestWeight)}). ` +
+      `Сумма весов строки — ${percent.format(total)}.`;
+  }
+
+  restore(window.openai?.widgetState);
+  let selected = select.value;
+  const chart = mountChart(root.querySelector("[data-viz-container]"), configs.get(selected));
+  renderMovieRow(configs.get(selected));
+  select.disabled = false;
+
+  function update() {
+    if (selected === select.value) return;
+    selected = select.value;
+    const config = configs.get(selected);
+    chart.config = config;
+    renderMovieRow(config);
+  }
+
+  select.addEventListener("change", () => {
+    update();
+    if (window.openai?.setWidgetState) {
+      window.openai.setWidgetState({
+        modelContent: { bertAttentionMap: select.value },
+        privateContent: window.openai.widgetState?.privateContent ?? null
+      }).catch(() => {});
+    }
+  });
+  window.addEventListener("openai:set_globals", (event) => {
+    restore(event.detail?.globals?.widgetState);
+    update();
+  });
+</script>
