@@ -1,0 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+gradio==6.17.3
+transformers==4.57.6
+# PyTorch 2.2 uses the NumPy 1.x ABI.
+numpy>=1.26.4,<2
+torch==2.2.2+cpu; sys_platform == "linux" and platform_machine == "x86_64"
+torch==2.2.2; sys_platform != "linux" or platform_machine != "x86_64"

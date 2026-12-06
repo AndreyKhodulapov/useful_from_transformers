@@ -1,0 +1,8 @@
+*
+!app.py
+!requirements.txt
+!fine_tuned_model/
+fine_tuned_model/*
+!fine_tuned_model/config.json
+!fine_tuned_model/tokenizer.json
+!fine_tuned_model/tokenizer_config.json
