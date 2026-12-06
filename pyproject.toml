@@ -12,6 +12,7 @@ dependencies = [
     "joblib",
     "matplotlib>=3.11.2",
     "seaborn>=0.13.2",
+    "gradio>=6.17.3",
 ]
 
 [dependency-groups]

@@ -18,10 +18,14 @@ def predict_sentiment(text):
     probs = torch.nn.functional.softmax(outputs.logits, dim=1)
     pred = torch.argmax(probs, dim=1).item()
 
-    label_map = {0: 'Negative', 1: 'Neutral', 2: 'Positive'}
+    label_map = (
+        {0: 'Negative', 1: 'Positive'} 
+        if model_ft.num_labels == 2 
+        else {0: 'Negative', 1: 'Neutral', 2: 'Positive'}
+    )
 
     # Форматируем вывод вероятностей
-    result = f"Prediction: {label_map.get(pred, pred)}\n\n"
+    result = f"Prediction: {label_map.get(pred, pred)}\n\n"     # type: ignore
     result += "Probabilities:\n"
 
     for i, prob in enumerate(probs[0]):
